@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1c2636">
+<title>Call to Order</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg1: #1c2636; --bg2: #26334a; --glass: rgba(255,255,255,.07); --line: rgba(255,255,255,.13);
+    --text: #eef2f7; --dim: #9fb0c6; --accent: #7fd6c8; --warn: #f0b27a; --go: #49c98a; --end: #e5676b;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: Poppins, system-ui, sans-serif; color: var(--text);
+    background: radial-gradient(120% 80% at 50% 0%, var(--bg2), var(--bg1) 70%) fixed;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .glass { background: var(--glass); border: 1px solid var(--line); border-radius: 18px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+
+  /* ---------- menu view ---------- */
+  #menuView { max-width: 640px; margin: 0 auto; padding: calc(22px + env(safe-area-inset-top)) 18px 130px; }
+  #menuView h1 { font-size: 24px; font-weight: 600; margin: 0; }
+  #menuView .sub { color: var(--dim); font-size: 14px; margin: 4px 0 14px; }
+  #lastOrder { padding: 14px 16px; margin-bottom: 14px; border-color: rgba(73,201,138,.5); font-size: 14px; display: none; }
+  #lastOrder b { color: var(--go); font-weight: 600; }
+  #menu h2 { font-size: 12px; font-weight: 500; color: var(--accent); text-transform: uppercase; letter-spacing: .1em; margin: 22px 0 8px; }
+  #menu .card { padding: 4px 16px; }
+  #menu .row { display: flex; justify-content: space-between; gap: 14px; padding: 12px 0; font-size: 15px; border-bottom: 1px solid var(--line); }
+  #menu .row:last-child { border-bottom: 0; }
+  #menu .row small { display: block; color: var(--dim); font-size: 12.5px; margin-top: 2px; }
+  #menu .price { white-space: nowrap; font-weight: 500; }
+  #callBar { position: fixed; left: 0; right: 0; bottom: 0; padding: 14px 18px calc(16px + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--bg1) 55%, transparent); display: flex; justify-content: center; }
+  #callBtn { width: 100%; max-width: 420px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 16px; border: 0; border-radius: 999px; background: var(--go); color: #0f2a1d; font-size: 17px; font-weight: 600; box-shadow: 0 10px 30px rgba(73,201,138,.3); }
+  #callBtn:disabled { opacity: .45; }
+  #callBtn svg { width: 22px; height: 22px; }
+
+  /* ---------- call view ---------- */
+  #callView { position: fixed; inset: 0; z-index: 10; display: none; flex-direction: column; align-items: center;
+    padding: calc(34px + env(safe-area-inset-top)) 20px calc(22px + env(safe-area-inset-bottom));
+    background: radial-gradient(120% 70% at 50% 0%, #2c3c57, var(--bg1) 75%); }
+  body[data-view="call"] #callView { display: flex; }
+  body[data-view="call"] { overflow: hidden; }
+  #callName { font-size: 22px; font-weight: 600; text-align: center; }
+  #callStatus { color: var(--dim); font-size: 15px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .avatarWrap { position: relative; width: 132px; height: 132px; margin: 30px 0 18px; flex: none; }
+  .avatar { position: absolute; inset: 0; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(145deg, rgba(127,214,200,.35), rgba(127,214,200,.1)); border: 1px solid rgba(127,214,200,.45); }
+  .avatar svg { width: 58px; height: 58px; }
+  .ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--accent); opacity: 0; }
+  body[data-state="calling"] .ring, body[data-state="speaking"] .ring { animation: pulse 1.8s ease-out infinite; }
+  body[data-state="calling"] .ring.r2, body[data-state="speaking"] .ring.r2 { animation-delay: .6s; }
+  body[data-state="listening"] .avatar { border-color: var(--go); box-shadow: 0 0 0 6px rgba(73,201,138,.15); }
+  body[data-state="thinking"] .ring { opacity: 1; border-color: var(--line); border-top-color: var(--accent); animation: spin .9s linear infinite; }
+  body[data-state="thinking"] .ring.r2 { display: none; }
+  @keyframes pulse { 0% { transform: scale(1); opacity: .8; } 100% { transform: scale(1.55); opacity: 0; } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #subStatus { color: var(--accent); font-size: 14px; min-height: 21px; text-align: center; }
+  #note { display: none; color: var(--warn); font-size: 13px; text-align: center; max-width: 420px; margin-top: 6px; }
+  #captions { flex: 1; min-height: 0; width: 100%; max-width: 520px; display: flex; flex-direction: column; justify-content: center; gap: 10px; text-align: center; overflow: hidden; padding: 8px 4px; }
+  #capAgent { font-size: 18px; line-height: 1.45; }
+  #capUser { font-size: 15px; color: var(--dim); min-height: 22px; }
+  #capUser.interim { font-style: italic; opacity: .7; }
+  #cart { width: 100%; max-width: 520px; padding: 12px 16px; display: none; max-height: 26dvh; overflow-y: auto; }
+  #cart.show { display: block; }
+  #cart .row { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; padding: 3px 0; }
+  #cart .row small { color: var(--dim); display: block; font-size: 12px; }
+  #cart .total { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 8px; font-weight: 600; }
+  #typeRow { display: none; gap: 8px; width: 100%; max-width: 520px; margin-top: 12px; }
+  #typeRow.show { display: flex; }
+  #typeRow input { flex: 1; min-width: 0; padding: 11px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--glass); color: var(--text); font: inherit; font-size: 16px; outline: none; }
+  #typeRow input::placeholder { color: var(--dim); }
+  #typeRow button { padding: 0 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--glass); font-size: 14px; }
+  .controls { display: flex; align-items: center; justify-content: center; gap: 30px; margin-top: 18px; }
+  .ctl { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: var(--dim); background: none; border: 0; padding: 0; }
+  .ctl span.btn { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; background: var(--glass); border: 1px solid var(--line); color: var(--text); transition: transform .12s, background .2s; }
+  .ctl:active span.btn { transform: scale(.94); }
+  .ctl svg { width: 26px; height: 26px; }
+  .ctl.end span.btn { width: 74px; height: 74px; background: var(--end); border-color: transparent; }
+  .ctl.end svg { width: 32px; height: 32px; }
+  body.muted #micBtn span.btn { background: rgba(240,178,122,.22); border-color: var(--warn); }
+  #micBtn .off { display: none; }
+  body.muted #micBtn .off { display: block; }
+  body.muted #micBtn .on { display: none; }
+</style>
+</head>
+<body data-state="idle" data-view="menu">
+
+  <main id="menuView">
+    <h1 id="title">Menu</h1>
+    <p class="sub" id="sub">Loading…</p>
+    <div id="lastOrder" class="glass"></div>
+    <div id="menu"></div>
+  </main>
+  <div id="callBar">
+    <button id="callBtn" type="button" disabled>
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1L6.6 10.8z"/></svg>
+      Call to order
+    </button>
+  </div>
+
+  <section id="callView" aria-live="polite">
+    <div id="callName">Order line</div>
+    <div id="callStatus">Calling…</div>
+    <div class="avatarWrap">
+      <div class="ring"></div><div class="ring r2"></div>
+      <div class="avatar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect x="2.5" y="13" width="4" height="6" rx="1.6"/><rect x="17.5" y="13" width="4" height="6" rx="1.6"/><path d="M19.5 19v.5a3 3 0 0 1-3 3H13"/></svg>
+      </div>
+    </div>
+    <div id="subStatus"></div>
+    <div id="note"></div>
+    <div id="captions">
+      <div id="capAgent"></div>
+      <div id="capUser"></div>
+    </div>
+    <div id="cart" class="glass"></div>
+    <form id="typeRow">
+      <input id="typeInput" placeholder="Type instead…" autocomplete="off" enterkeyhint="send">
+      <button type="submit">Send</button>
+    </form>
+    <div class="controls">
+      <button class="ctl" id="kbBtn" type="button">
+        <span class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M7.5 14h9"/></svg></span>
+        Type
+      </button>
+      <button class="ctl end" id="endBtn" type="button" aria-label="End call">
+        <span class="btn"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1a1 1 0 0 1-.56.9c-.98.49-1.87 1.12-2.66 1.85a1 1 0 0 1-1.4-.02L.3 13.07a1 1 0 0 1 0-1.4A16.6 16.6 0 0 1 12 7c4.54 0 8.66 1.78 11.7 4.67a1 1 0 0 1 0 1.4l-2.48 2.48a1 1 0 0 1-1.4.02 11.6 11.6 0 0 0-2.67-1.85 1 1 0 0 1-.56-.9v-3.1A15.3 15.3 0 0 0 12 9z"/></svg></span>
+        End
+      </button>
+      <button class="ctl" id="micBtn" type="button">
+        <span class="btn">
+          <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+          <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9V6a3 3 0 0 1 6 0v5m-.9 2.1A3 3 0 0 1 9 11M5 11a7 7 0 0 0 11.5 5.4M19 11a7 7 0 0 1-.5 2.6M12 18v3M4 4l16 16"/></svg>
+        </span>
+        <span id="micLabel">Mute</span>
+      </button>
+    </div>
+  </section>
+
+<script>
+const API = "https://cglgpmwcwlusawbpupjk.supabase.co/functions/v1/api";
+const LANG = new URLSearchParams(location.search).get("lang") || "en-US";
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const $ = (id) => document.getElementById(id);
+
+let cfg = null, messages = [], cart = [], stage = "ordering", customerName = "";
+let active = false, rec = null, silentRounds = 0, speakToken = 0, busy = false;
+let callStart = 0, callTimer = null;
+
+const setState = (s, label) => { document.body.dataset.state = s; $("subStatus").textContent = label ?? ""; };
+const setMuted = (m) => { document.body.classList.toggle("muted", m); $("micLabel").textContent = m ? "Unmute" : "Mute"; };
+const money = (n) => `${Number(n).toLocaleString()} ${cfg?.currency ?? ""}`.trim();
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function showNote(t) { $("note").textContent = t; $("note").style.display = "block"; }
+function hideNote() { $("note").style.display = "none"; }
+
+function greeting(name) {
+  const h = new Date().getHours();
+  const part = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+  return `${part}, and welcome to ${name}! I'm here to take your order. How are you doing today, and what can I get for you?`;
+}
+
+function addMsg(role, text) {
+  if (role === "agent") { $("capAgent").textContent = text; $("capUser").textContent = ""; }
+  else { $("capUser").textContent = "You: " + text; }
+  $("capUser").classList.remove("interim");
+}
+function showInterim(text) { $("capUser").textContent = text; $("capUser").classList.add("interim"); }
+function clearInterim() { if ($("capUser").classList.contains("interim")) { $("capUser").textContent = ""; $("capUser").classList.remove("interim"); } }
+
+function renderCart(total) {
+  const box = $("cart");
+  box.replaceChildren();
+  box.classList.toggle("show", cart.length > 0);
+  for (const c of cart) {
+    const row = el("div", "row");
+    const left = el("div", null, `${c.qty} × ${c.name}`);
+    if (c.notes) left.appendChild(el("small", null, c.notes));
+    row.append(left, el("div", null, money(c.price * c.qty)));
+    box.appendChild(row);
+  }
+  if (cart.length) {
+    const t = el("div", "row total");
+    t.append(el("div", null, "Total"), el("div", null, money(total)));
+    box.appendChild(t);
+  }
+}
+
+function renderMenu() {
+  const p = $("menu");
+  p.replaceChildren();
+  for (const cat of [...new Set(cfg.menu.map((m) => m.category))]) {
+    p.appendChild(el("h2", null, cat));
+    const card = el("div", "card glass");
+    for (const m of cfg.menu.filter((x) => x.category === cat)) {
+      const row = el("div", "row");
+      const left = el("div", null, m.name);
+      if (m.description) left.appendChild(el("small", null, m.description));
+      row.append(left, el("div", "price", money(m.price)));
+      card.appendChild(row);
+    }
+    p.appendChild(card);
+  }
+}
+
+async function api(body) {
+  const res = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  return res.json();
+}
+
+// ---------- voice: natural voice from the server, phone's own voice as backup ----------
+let voice = null;
+function pickVoice() {
+  if (!("speechSynthesis" in window)) return;
+  const base = LANG.slice(0, 2).toLowerCase();
+  const all = speechSynthesis.getVoices().filter((v) => v.lang && v.lang.toLowerCase().startsWith(base));
+  if (!all.length) return;
+  const score = (v) =>
+    (/natural|neural|enhanced|premium|siri/i.test(v.name) ? 4 : 0) +
+    (/google|samantha|karen|daniel|moira/i.test(v.name) ? 2 : 0) +
+    (v.lang.toLowerCase().replace("_", "-") === LANG.toLowerCase() ? 1 : 0);
+  voice = all.sort((a, b) => score(b) - score(a))[0];
+}
+if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+
+const player = new Audio();
+player.preload = "auto";
+let neuralOffUntil = 0, neuralFails = 0, greetBlob = null, primed = false, currentUtterance = null;
+
+function silentWavUrl() {
+  const n = 800, v = new DataView(new ArrayBuffer(44 + n * 2));
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 16000, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n * 2, true);
+  return URL.createObjectURL(new Blob([v.buffer], { type: "audio/wav" }));
+}
+
+// Phones only allow sound that starts from a tap, so the "Call" tap quietly opens
+// both the audio player and the built-in voice for the rest of the call.
+function primeSound() {
+  if (primed) return;
+  primed = true;
+  try { player.src = silentWavUrl(); const p = player.play(); p && p.catch(() => {}); } catch {}
+  try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } catch {}
+}
+
+async function getSpeech(text, isGreeting) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 12000);
+  try {
+    const res = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "speak", text, greeting: !!isGreeting }), signal: ctl.signal });
+    if (!res.ok) throw new Error("speak " + res.status);
+    const blob = await res.blob();
+    if (blob.size < 1000) throw new Error("empty audio");
+    neuralFails = 0;
+    return blob;
+  } catch (e) {
+    if (++neuralFails >= 2) neuralOffUntil = Date.now() + 5 * 60000; // stop trying for a while
+    throw e;
+  } finally { clearTimeout(t); }
+}
+
+function playBlob(blob, then, onFail) {
+  const token = ++speakToken;
+  let finished = false;
+  const url = URL.createObjectURL(blob);
+  const done = (ok) => {
+    if (finished) return;
+    finished = true; clearTimeout(timer);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (token !== speakToken) return;
+    if (ok) then && then(); else onFail();
+  };
+  // 24 kHz 16-bit mono is about 48 KB per second; allow a little extra.
+  const timer = setTimeout(() => done(true), blob.size / 48 + 4000);
+  hideNote();
+  setState("speaking", "Speaking…");
+  player.onended = () => done(true);
+  player.onerror = () => done(false);
+  try {
+    player.src = url;
+    const p = player.play();
+    p && p.catch(() => done(false));
+  } catch { done(false); }
+}
+
+function say(text, then, readyBlob) {
+  const token = ++speakToken;
+  if (readyBlob) return playBlob(readyBlob, then, () => deviceSay(text, then));
+  if (Date.now() < neuralOffUntil) return deviceSay(text, then);
+  getSpeech(text).then(
+    (blob) => { if (token === speakToken) playBlob(blob, then, () => deviceSay(text, then)); },
+    () => { if (token === speakToken) deviceSay(text, then); },
+  );
+}
+
+function deviceSay(text, then) {
+  const token = ++speakToken;
+  let finished = false, started = false, startTimer = null;
+  const finish = () => { if (finished || token !== speakToken) return; finished = true; clearTimeout(timer); clearTimeout(startTimer); then && then(); };
+  let timer = setTimeout(finish, Math.max(5000, text.length * 95));
+  const synth = window.speechSynthesis;
+  if (!synth || !window.SpeechSynthesisUtterance) {
+    showNote("This browser can't speak out loud. Open this page in Chrome or Safari to hear the voice.");
+    clearTimeout(timer); timer = setTimeout(finish, 800);
+    return;
+  }
+  setState("speaking", "Speaking…");
+  const go = (useVoice) => {
+    if (token !== speakToken || finished) return;
+    const u = new SpeechSynthesisUtterance(text);
+    currentUtterance = u;
+    u.lang = LANG; u.rate = 1.0; u.pitch = 1.05; u.volume = 1;
+    if (useVoice && voice) u.voice = voice;
+    u.onstart = () => { started = true; hideNote(); };
+    u.onend = finish;
+    u.onerror = (e) => {
+      if (!started && useVoice && voice && e.error !== "interrupted" && e.error !== "canceled") go(false);
+      else finish();
+    };
+    try { synth.resume(); synth.speak(u); } catch { finish(); }
+  };
+  // Clearing the queue and speaking in the same instant makes some phones stay silent.
+  if (synth.speaking || synth.pending) { synth.cancel(); setTimeout(() => go(true), 150); }
+  else go(true);
+  startTimer = setTimeout(() => {
+    if (!started && !finished && token === speakToken) showNote("Can't hear me? Turn the volume up and switch off silent mode.");
+  }, 2500);
+}
+function stopSpeaking() { speakToken++; try { player.pause(); } catch {} try { speechSynthesis.cancel(); } catch {} }
+
+// ---------- listening ----------
+function listen() {
+  if (!active || stage === "done") return;
+  if (document.body.classList.contains("muted")) { setState("idle", "Muted. Tap the mic to talk."); return; }
+  if (!SR) { setState("idle", "This browser can't listen. Tap Type to write your order."); $("typeRow").classList.add("show"); return; }
+  let heard = "";
+  try { rec?.abort(); } catch {}
+  rec = new SR();
+  const mine = rec;
+  rec.lang = LANG; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+  rec.onresult = (e) => {
+    let interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) heard += e.results[i][0].transcript + " ";
+      else interim += e.results[i][0].transcript;
+    }
+    if (heard || interim) showInterim((heard + interim).trim());
+  };
+  rec.onerror = (e) => {
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+      setMuted(true);
+      setState("idle", "Microphone is blocked. Allow it in your browser, or tap Type.");
+      $("typeRow").classList.add("show");
+    }
+  };
+  rec.onend = () => {
+    if (mine !== rec || !active || document.body.classList.contains("muted")) return;
+    const text = heard.trim();
+    if (text) { silentRounds = 0; send(text); return; }
+    clearInterim();
+    if (++silentRounds >= 4) { setMuted(true); setState("idle", "Still there? Tap the mic to keep talking."); return; }
+    setTimeout(listen, 250);
+  };
+  try { rec.start(); setState("listening", "Listening…"); }
+  catch { setTimeout(listen, 400); }
+}
+
+// ---------- the call ----------
+function resetConversation() {
+  messages = []; cart = []; stage = "ordering"; customerName = ""; silentRounds = 0; busy = false;
+  $("capAgent").textContent = ""; $("capUser").textContent = ""; renderCart(0); hideNote();
+  $("typeRow").classList.remove("show"); setMuted(false);
+}
+
+function startCall() {
+  if (!cfg) return;
+  resetConversation();
+  active = true;
+  document.body.dataset.view = "call";
+  $("lastOrder").style.display = "none";
+  $("callStatus").textContent = "Calling…";
+  setState("calling", "");
+  primeSound();
+  const t0 = Date.now();
+  // Ring briefly, and give her recorded hello a moment to arrive.
+  const wait = () => {
+    if (!active) return;
+    if (!greetBlob && Date.now() - t0 < 2600 && Date.now() >= neuralOffUntil) return setTimeout(wait, 150);
+    connect();
+  };
+  setTimeout(wait, 1300);
+}
+
+function connect() {
+  callStart = Date.now();
+  clearInterval(callTimer);
+  const tick = () => {
+    const s = Math.floor((Date.now() - callStart) / 1000);
+    $("callStatus").textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  };
+  tick(); callTimer = setInterval(tick, 1000);
+  messages.push({ role: "agent", text: cfg.greeting });
+  addMsg("agent", cfg.greeting);
+  say(cfg.greeting, listen, greetBlob);
+}
+
+function endCall(order) {
+  active = false;
+  stopSpeaking();
+  try { rec?.abort(); } catch {}
+  clearInterval(callTimer);
+  setState("idle", "");
+  document.body.dataset.view = "menu";
+  if (order) {
+    const box = $("lastOrder");
+    box.replaceChildren(el("b", null, "Order #" + order.id + " is with the kitchen. "), document.createTextNode(`Total ${money(order.total)}. Please pay at the counter.`));
+    box.style.display = "block";
+    window.scrollTo({ top: 0 });
+  }
+}
+
+async function send(text) {
+  if (busy || stage === "done" || !active) return;
+  busy = true;
+  stopSpeaking();
+  try { rec?.abort(); } catch {}
+  addMsg("user", text);
+  messages.push({ role: "user", text });
+  setState("thinking", "");
+  let r;
+  try {
+    r = await api({ action: "chat", messages, cart, stage, customer_name: customerName });
+  } catch {
+    busy = false;
+    if (!active) return;
+    messages.pop();
+    const sorry = "Sorry, the line dropped for a second. Could you say that again?";
+    addMsg("agent", sorry);
+    say(sorry, listen);
+    return;
+  }
+  busy = false;
+  if (!active) return;
+  cart = r.cart; stage = r.stage; customerName = r.customer_name || customerName;
+  messages.push({ role: "agent", text: r.say });
+  addMsg("agent", r.say);
+  renderCart(r.total);
+  if (r.placed) {
+    const order = { id: r.order_id, total: r.total };
+    $("callStatus").textContent = "Order #" + r.order_id + " sent";
+    clearInterval(callTimer);
+    say(r.say, () => { setState("idle", "Call ended"); setTimeout(() => { if (stage === "done") endCall(order); }, 1200); });
+    return;
+  }
+  say(r.say, listen);
+}
+
+$("callBtn").onclick = startCall;
+$("endBtn").onclick = () => endCall(null);
+$("micBtn").onclick = () => {
+  if (!active || stage === "done") return;
+  const s = document.body.dataset.state;
+  if (document.body.classList.contains("muted")) { setMuted(false); silentRounds = 0; if (s !== "speaking" && s !== "thinking" && s !== "calling") listen(); return; }
+  if (s === "speaking") { stopSpeaking(); silentRounds = 0; listen(); return; } // interrupt her and talk
+  setMuted(true);
+  try { rec?.abort(); } catch {}
+  clearInterim();
+  if (s === "listening") setState("idle", "Muted. Tap the mic to talk.");
+};
+$("kbBtn").onclick = () => { const on = $("typeRow").classList.toggle("show"); if (on) $("typeInput").focus(); };
+$("typeRow").onsubmit = (e) => {
+  e.preventDefault();
+  const v = $("typeInput").value.trim();
+  if (!v || !active || document.body.dataset.state === "calling") return;
+  $("typeInput").value = "";
+  send(v);
+};
+
+(async () => {
+  try {
+    cfg = await api({ action: "init" });
+    cfg.greeting = greeting(cfg.restaurant);
+    $("title").textContent = cfg.restaurant;
+    $("callName").textContent = cfg.restaurant;
+    document.title = cfg.restaurant + " · Call to Order";
+    $("sub").textContent = "Browse the menu, then tap Call to order and just talk.";
+    renderMenu();
+    $("callBtn").disabled = false;
+    getSpeech(cfg.greeting, true).then((b) => { greetBlob = b; }).catch(() => {}); // have her hello ready before the call
+  } catch {
+    $("sub").textContent = "Couldn't load the menu right now. Please refresh, or order with a member of staff.";
+  }
+})();
+</script>
+</body>
+</html>
