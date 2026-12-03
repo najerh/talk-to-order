@@ -90,7 +90,8 @@ function render(orders) {
     const left = el("div");
     left.append(el("div", "badge", o.status), el("div", "num", "#" + o.id));
     const time = new Date(o.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    top.append(left, el("div", "meta", (o.customer_name ? o.customer_name + " · " : "") + time));
+    const kind = o.order_type === "takeaway" ? "Takeaway · " : o.order_type === "dine_in" ? "Eat in · " : "";
+    top.append(left, el("div", "meta", kind + (o.customer_name ? o.customer_name + " · " : "") + time));
     card.appendChild(top);
     for (const it of o.items || []) {
       const row = el("div", "item");

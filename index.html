@@ -147,7 +147,7 @@ const LANG = new URLSearchParams(location.search).get("lang") || "en-US";
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const $ = (id) => document.getElementById(id);
 
-let cfg = null, messages = [], cart = [], stage = "ordering", customerName = "";
+let cfg = null, messages = [], cart = [], stage = "ordering", customerName = "", orderType = "";
 let active = false, rec = null, silentRounds = 0, speakToken = 0, busy = false;
 let callStart = 0, callTimer = null;
 
@@ -161,7 +161,7 @@ function hideNote() { $("note").style.display = "none"; }
 function greeting(name) {
   const h = new Date().getHours();
   const part = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-  return `${part}, and welcome to ${name}! I'm here to take your order. How are you doing today, and what can I get for you?`;
+  return `${part}, thanks for calling ${name}! How are you doing today?`;
 }
 
 function addMsg(role, text) {
@@ -374,7 +374,7 @@ function listen() {
 
 // ---------- the call ----------
 function resetConversation() {
-  messages = []; cart = []; stage = "ordering"; customerName = ""; silentRounds = 0; busy = false;
+  messages = []; cart = []; stage = "ordering"; customerName = ""; orderType = ""; silentRounds = 0; busy = false;
   $("capAgent").textContent = ""; $("capUser").textContent = ""; renderCart(0); hideNote();
   $("typeRow").classList.remove("show"); setMuted(false);
 }
@@ -392,7 +392,7 @@ function startCall() {
   // Ring briefly, and give her recorded hello a moment to arrive.
   const wait = () => {
     if (!active) return;
-    if (!greetBlob && Date.now() - t0 < 2600 && Date.now() >= neuralOffUntil) return setTimeout(wait, 150);
+    if (!greetBlob && Date.now() - t0 < 6000 && Date.now() >= neuralOffUntil) return setTimeout(wait, 150);
     connect();
   };
   setTimeout(wait, 1300);
@@ -436,7 +436,7 @@ async function send(text) {
   setState("thinking", "");
   let r;
   try {
-    r = await api({ action: "chat", messages, cart, stage, customer_name: customerName });
+    r = await api({ action: "chat", messages, cart, stage, customer_name: customerName, order_type: orderType });
   } catch {
     busy = false;
     if (!active) return;
@@ -448,7 +448,7 @@ async function send(text) {
   }
   busy = false;
   if (!active) return;
-  cart = r.cart; stage = r.stage; customerName = r.customer_name || customerName;
+  cart = r.cart; stage = r.stage; customerName = r.customer_name || customerName; orderType = r.order_type || orderType;
   messages.push({ role: "agent", text: r.say });
   addMsg("agent", r.say);
   renderCart(r.total);
